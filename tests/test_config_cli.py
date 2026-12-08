@@ -134,6 +134,19 @@ def test_clean_first_run_in_subprocess_with_network_tripwire(tmp_path):
     def run(*args):
         return subprocess.run([*base, *args], cwd=tmp_path, env=env, text=True, capture_output=True)
 
+    for args, hints in (
+        (("--help",), ("First run: flux doctor", "private JSON profile", "COMMAND")),
+        (("doctor", "--help"), ("without connecting", "without authenticating")),
+        (("bot", "start", "--help"), ("Connect to Telegram", "provider charges")),
+        (("memory", "--help"), ("with the bot stopped", "Preview one legacy chat")),
+        (("memory", "reset", "--help"), ("pending approvals", "required to apply")),
+        (("memory", "import", "--help"), ("omit for preview only", "source backup")),
+    ):
+        help_result = run(*args)
+        assert help_result.returncode == 0 and not help_result.stderr
+        help_text = " ".join(help_result.stdout.split())
+        assert all(hint in help_text for hint in hints)
+    assert not profile.exists()
     assert run("doctor").returncode == 0
     assert run("doctor", "--bot").returncode == 2
     assert run("config", "init", "--data-dir", str(tmp_path / "data")).returncode == 0

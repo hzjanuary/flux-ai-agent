@@ -20,46 +20,89 @@ from flux.tools import Registry
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(prog="flux")
-    root.add_argument("--config", type=Path, default=default_profile())
-    subs = root.add_subparsers(dest="command", required=True)
-    config = subs.add_parser("config").add_subparsers(dest="config_command", required=True)
-    init = config.add_parser("init")
-    init.add_argument("--data-dir", type=Path)
-    doctor = subs.add_parser("doctor")
-    doctor.add_argument("--bot", action="store_true")
-    subs.add_parser("tool-list")
-    local = (
-        subs.add_parser("local")
-        .add_subparsers(dest="local_command", required=True)
-        .add_parser("chat")
+    root = argparse.ArgumentParser(
+        prog="flux",
+        description="FluxClaw: a self-hosted Telegram assistant for one owner.",
+        epilog="First run: flux doctor, then flux config init. Run flux COMMAND --help for details.",
     )
-    local.add_argument(
+    root.add_argument(
+        "--config",
+        type=Path,
+        default=default_profile(),
+        metavar="PATH",
+        help="private JSON profile (default: ~/.config/fluxclaw/config.json); set before the command",
+    )
+    subs = root.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    def command(name: str, help_text: str) -> argparse.ArgumentParser:
+        return subs.add_parser(name, help=help_text, description=help_text)
+
+    config = command("config", "Create a private profile with remote access disabled.")
+    init_text = "Create a new private profile. Never overwrite an existing profile."
+    init = config.add_subparsers(dest="config_command", required=True, metavar="ACTION").add_parser(
+        "init", help=init_text, description=init_text
+    )
+    init.add_argument("--data-dir", type=Path, help="private data directory for this profile")
+
+    doctor = command("doctor", "Check local setup without connecting to Telegram or a provider.")
+    doctor.add_argument(
+        "--bot", action="store_true", help="require bot-ready settings without authenticating"
+    )
+    command("tool-list", "Print enabled tools and their input types as JSON.")
+
+    local = command("local", "Chat in the terminal using the configured remote provider.")
+    chat_text = "Use a separate local chat history. Requests can incur provider charges."
+    chat = local.add_subparsers(dest="local_command", required=True, metavar="ACTION").add_parser(
+        "chat", help=chat_text, description=chat_text
+    )
+    chat.add_argument(
         "--allow-remote",
         action="store_true",
-        help="Explicitly permit paid/provider traffic for this session",
+        help="explicitly permit provider requests for this session",
     )
-    subs.add_parser("bot").add_subparsers(dest="bot_command", required=True).add_parser("start")
-    memory = subs.add_parser("memory").add_subparsers(dest="memory_command", required=True)
-    memory.add_parser("list")
-    for name in ("status", "export", "reset", "retain", "import"):
-        p = memory.add_parser(name)
-        p.add_argument("--chat", type=int, required=True)
-        if name == "export":
-            p.add_argument("--output", type=Path, required=True)
-        if name in ("reset", "retain", "import"):
-            p.add_argument("--confirm", action="store_true")
+
+    bot = command("bot", "Run the private one-owner Telegram bot.")
+    bot_text = "Connect to Telegram. Accepted requests can incur provider charges."
+    bot.add_subparsers(dest="bot_command", required=True, metavar="ACTION").add_parser(
+        "start", help=bot_text, description=bot_text
+    )
+
+    memory = command("memory", "Inspect, export or maintain local memory with the bot stopped.")
+    actions = memory.add_subparsers(dest="memory_command", required=True, metavar="ACTION")
+    descriptions = {
+        "list": "List locally stored chat IDs as JSON.",
+        "status": "Show counts for one chat as JSON.",
+        "export": "Write one chat's private data to a new file.",
+        "backup": "Create a private database backup at a new destination.",
+        "reset": "Clear one chat's messages, summary and pending approvals.",
+        "retain": "Keep only the newest messages for one chat.",
+        "import": "Preview one legacy chat; importing also requires a new backup file.",
+        "restore": "Restore a backup into a new database; never overwrite existing memory.",
+    }
+    for name, description in descriptions.items():
+        action = actions.add_parser(name, help=description, description=description)
+        if name in ("status", "export", "reset", "retain", "import"):
+            action.add_argument("--chat", type=int, required=True, help="numeric chat ID")
+        if name in ("export", "backup", "restore"):
+            action.add_argument("--output", type=Path, required=True, help="new destination path")
+        if name in ("import", "restore"):
+            action.add_argument("--source", type=Path, required=True, help="file to read")
+        if name in ("reset", "retain", "import", "restore"):
+            action.add_argument(
+                "--confirm",
+                action="store_true",
+                help=(
+                    "apply the import; omit for preview only"
+                    if name == "import"
+                    else "required to apply this operation"
+                ),
+            )
         if name == "retain":
-            p.add_argument("--keep", type=int, required=True)
+            action.add_argument(
+                "--keep", type=int, required=True, help="number of most recent messages to keep"
+            )
         if name == "import":
-            p.add_argument("--source", type=Path, required=True)
-            p.add_argument("--backup", type=Path)
-    backup = memory.add_parser("backup")
-    backup.add_argument("--output", type=Path, required=True)
-    restore = memory.add_parser("restore")
-    restore.add_argument("--source", type=Path, required=True)
-    restore.add_argument("--output", type=Path, required=True)
-    restore.add_argument("--confirm", action="store_true")
+            action.add_argument("--backup", type=Path, help="required new source backup for import")
     return root
 
 

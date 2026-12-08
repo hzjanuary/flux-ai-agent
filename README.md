@@ -24,6 +24,8 @@ uv run flux memory list
 uv run pytest -q
 ```
 
+Use `uv run flux --help` to find commands, or `uv run flux memory --help` to check which maintenance operations require confirmation. Showing help does not open your profile.
+
 The quick start makes **zero Telegram connections and zero model requests**. Dependency installation downloads Python packages. The private JSON profile defaults to `~/.config/fluxclaw/config.json` (0600); data defaults to `~/.local/share/fluxclaw` (0700). Initialization refuses existing files. Choose isolated paths with `flux --config /absolute/private/config.json config init --data-dir /absolute/private/data`. Commands put `--config` **before** the subcommand. No `.env` is loaded automatically.
 
 The default profile has no credentials/model, `provider_enabled=false`, no fallback, summaries or web search, and `owner_id=0`. Zero means **startup refused**, never public access. `doctor` checks local settings, not credentials against a remote service; use `doctor --bot` for strict startup readiness.

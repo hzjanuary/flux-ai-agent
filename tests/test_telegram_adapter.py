@@ -92,6 +92,11 @@ async def test_real_adapter_gate_registration_and_plain_reply(settings, store, m
         item.reply.assert_not_awaited()
     allowed.reply.assert_awaited_once()
     assert allowed.reply.call_args.kwargs == {"parse_mode": None, "link_preview": False}
+    help_text = allowed.reply.call_args.args[0]
+    assert "/status latency — Thời gian phản hồi / Response timing" in help_text
+    assert "/reset — Xem phạm vi xóa / Preview what a reset clears" in help_text
+    assert "/approve TOKEN — Duyệt một yêu cầu đang chờ / Approve one pending request" in help_text
+    assert help_text.split("Enabled tools (JSON):\n", maxsplit=1)[1] == tools.manifest()
     bot_sender.reply.assert_not_awaited()
     assert not model.calls and not store.history(42)
 

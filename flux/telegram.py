@@ -88,8 +88,13 @@ class Dispatcher:
             command = parts[0]
             if command in ("/start", "/help") and len(parts) == 1:
                 return (
-                    "FluxClaw — trợ lý cá nhân / personal assistant.\n/help /status /status latency /reset /approve TOKEN\nTools: "
-                    + self.tools.manifest()
+                    "FluxClaw — trợ lý cá nhân / personal assistant.\n\n"
+                    "/help — Danh sách lệnh / Show commands\n"
+                    "/status — Thống kê bộ nhớ / Memory counts\n"
+                    "/status latency — Thời gian phản hồi / Response timing\n"
+                    "/reset — Xem phạm vi xóa / Preview what a reset clears\n"
+                    "/approve TOKEN — Duyệt một yêu cầu đang chờ / Approve one pending request\n\n"
+                    "Công cụ đang bật / Enabled tools (JSON):\n" + self.tools.manifest()
                 )
             if command == "/status" and parts in (["/status"], ["/status", "latency"]):
                 return json.dumps(

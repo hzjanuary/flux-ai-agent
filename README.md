@@ -2,7 +2,7 @@
 
 A self-hosted personal Telegram AI agent for one owner, in Vietnamese or English. A small Python ReAct core, smart direct/web/tool routing, typed tools and durable per-chat SQLite memory; Telethon is a thin optional adapter. Python 3.12+, ordinary CPU, no model download or cloud backend required.
 
-Version **0.1.0 is an early source-only preview**, shared for community review. SPEC-001 remains **22 PASS / 0 FAIL / 2 BLOCKED**: actual Telegram delivery and live model generation have **not been verified for this release** (FLUX-04), and independent security/release review remains incomplete (FLUX-24). See [verification](docs/release/verification.md) and the [source-preview decision](docs/release/source-only-v0.1.0.md).
+Version **0.1.1 is a source-only security maintenance preview**, shared for community review. SPEC-001 remains **22 PASS / 0 FAIL / 2 BLOCKED**: actual Telegram delivery and live model generation have **not been verified for this release** (FLUX-04), and independent security/release review remains incomplete (FLUX-24). See [verification](docs/release/verification.md) and the [source-preview decision](docs/release/source-only-v0.1.0.md).
 
 ## Security Notice — Review Before Self-Hosting
 

@@ -5,7 +5,7 @@ FROM python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e73
 RUN apk add --no-cache --upgrade \
     'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     'krb5-libs>=1.22.3-r0' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
-    'zlib>=1.4-r0'
+    'zlib>=1.4-r0' 'sqlite-libs>=3.54.1-r0'
 
 FROM python-base AS builder
 COPY --from=uv /uv /usr/local/bin/uv

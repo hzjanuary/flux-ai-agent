@@ -10,6 +10,8 @@ Owner-only access is a required default: a missing or zero owner ID refuses star
 
 Offline tests and security/license scans are dated evidence, **not a guarantee of future safety**. No independent security signoff or unrestricted production approval is claimed. The v0.1.1 release notes link [the tagged CI run](https://github.com/hzjanuary/flux-ai-agent/actions/runs/48011017946) and record the exact dependency audit, image security scan and source-archive checks. The October 29 results in [verification](docs/release/verification.md) are historical. No prebuilt Docker image is distributed with this source preview. Review [SECURITY.md](SECURITY.md) before enabling any live provider or Telegram connection.
 
+The v0.1.1 source archive predates the Dockerfile's explicit `sqlite-libs>=3.54.1-r0` minimum. For a local Docker build that enforces that minimum, use [main commit `df56bca`](https://github.com/hzjanuary/flux-ai-agent/commit/df56bcabbfd087faa027af6daab570b8ef3f48b0), whose [exact-commit CI](https://github.com/hzjanuary/flux-ai-agent/actions/runs/49472887398) passed both the offline and container checks. This is separate from the historical tag evidence; rerun the existing security gate for any image you build.
+
 ## Safe local quick start
 
 Install [uv](https://docs.astral.sh/uv/), then from this checkout:

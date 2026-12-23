@@ -144,6 +144,32 @@ def _counts(path: Path, utc_day: str, now: float) -> ActivityCounts | None:
 def snapshot(settings: Settings, token_input_file: Path | None = None) -> Snapshot:
     root = _data_root(settings)
     _authenticate(root, token_input_file)
+    return _snapshot(settings, root)
+
+
+def authorize_local_operator(settings: Settings, token_input_file: Path | None) -> None:
+    """Require the local credential before starting an optional local adapter."""
+    _authenticate(_data_root(settings), token_input_file)
+
+
+class OperatorAuthenticationError(Denied):
+    """An adapter supplied no valid local operator credential."""
+
+
+def browser_snapshot(settings: Settings, credential: bytes) -> Snapshot:
+    """Authenticate an adapter-supplied credential without exposing its value."""
+    root = _data_root(settings)
+    try:
+        _local_private_directory(root)
+        expected = _read_token_file(root / OPERATOR_FILENAME)
+    except (Denied, OSError) as exc:
+        raise OperatorAuthenticationError("operator_authentication_failed") from exc
+    if not _TOKEN.fullmatch(credential) or not secrets.compare_digest(expected, credential):
+        raise OperatorAuthenticationError("operator_authentication_failed")
+    return _snapshot(settings, root)
+
+
+def _snapshot(settings: Settings, root: Path) -> Snapshot:
     now = time.time()
     utc_day = time.strftime("%Y-%m-%d", time.gmtime(now))
     counts = _counts(root / "memory.sqlite3", utc_day, now)

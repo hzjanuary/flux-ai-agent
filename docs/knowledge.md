@@ -39,3 +39,29 @@ they are not added to the agent's conversation history. Do not enable this featu
 documents you cannot send through Telegram. This setting does not relax any existing
 requirements for starting the bot. Local CLI knowledge is available without configuring
 either Telegram or a model provider.
+
+## Optional hybrid search through local RAG Engine
+
+For semantic plus lexical retrieval, run [RAG Engine](https://github.com/hzjanuary/multi-workspace-rag-engine)
+with its local CPU model and Qdrant. In the private Flux profile, set
+`knowledge_rag_enabled` to `true`, `knowledge_rag_origin` to a literal loopback origin
+such as `http://127.0.0.1:8000`, and `knowledge_rag_workspace` to its workspace ID.
+Inject the **workspace capability**, not the owner token, via a private process environment
+variable named `FLUX_RAG_WORKSPACE_TOKEN`. Never paste the token into commands, public
+configuration, or messages. Tokens share the same format, so Flux cannot identify an owner
+token just from its bytes; the RAG server enforces actual workspace access.
+
+Use `flux knowledge search --hybrid "pear pruning"`, or
+`/knowledge --hybrid pear pruning` in the already-enabled private Telegram knowledge
+command. The normal (no option) search remains lexical and provider-free. Only the explicit
+hybrid command sends a query to the configured RAG instance. It sends no conversation
+context, disables proxies and redirects, and invokes only that workspace's search endpoint,
+not generated answers. It returns excerpts with citations and page numbers where available.
+Use RAG Engine's document-review control if the workspace should expose approved sources only.
+Flux's local draft/approval list does not apply to the separate RAG index. Retention/logging
+at the RAG server and, if enabled, Telegram is handled by those systems.
+
+Use a trusted local RAG process bound to loopback (these tools must share that loopback
+namespace, e.g. run both on the host). Public, LAN, Docker service DNS and arbitrary hosts
+are intentionally unsupported. For an offline deployment, keep RAG generation and hosted
+embedding providers disabled.

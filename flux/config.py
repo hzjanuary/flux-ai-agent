@@ -40,6 +40,7 @@ class Settings:
     web_enabled: bool = False
     web_key: str = field(default="", repr=False)
     system_info_enabled: bool = False
+    knowledge_telegram_enabled: bool = False
     read_root: str = ""
     notes_preapproved: bool = False
     data_dir: str = ""

@@ -13,6 +13,7 @@ from flux.config import Settings, default_profile, init_profile, load
 from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import RuntimeLock
+from flux.knowledge import Knowledge, read_document
 from flux.memory import Store
 from flux.provider import OpenRouter
 from flux.telegram import Dispatcher, start
@@ -60,6 +61,19 @@ def parser() -> argparse.ArgumentParser:
     restore.add_argument("--source", type=Path, required=True)
     restore.add_argument("--output", type=Path, required=True)
     restore.add_argument("--confirm", action="store_true")
+    knowledge = subs.add_parser("knowledge").add_subparsers(dest="knowledge_command", required=True)
+    knowledge.add_parser("list")
+    knowledge.add_parser("show").add_argument("--id", required=True)
+    ingest = knowledge.add_parser("import")
+    ingest.add_argument("--id", required=True)
+    ingest.add_argument("--title", required=True)
+    ingest.add_argument("--source", type=Path, required=True)
+    for name in ("approve", "retire"):
+        transition = knowledge.add_parser(name)
+        transition.add_argument("--id", required=True)
+        transition.add_argument("--confirm", action="store_true", required=True)
+    query = knowledge.add_parser("search")
+    query.add_argument("query", help="Local search text; may be retained by your shell history")
     return root
 
 
@@ -139,6 +153,22 @@ def run(args: argparse.Namespace) -> int:
             tools = Registry(settings, store)
             agent = Agent(settings, store, OpenRouter(settings), tools)
             asyncio.run(start(settings, store, Dispatcher(settings, store, agent, tools)))
+        elif args.command == "knowledge":
+            knowledge = Knowledge(store, settings.redactor())
+            if args.knowledge_command == "import":
+                knowledge.import_text(args.id, args.title, read_document(args.source))
+                print("Draft added; it is not searchable.")
+            elif args.knowledge_command in ("approve", "retire"):
+                if not args.confirm:
+                    raise FluxError("knowledge_change_requires_confirm")
+                knowledge.transition(args.id, approve=args.knowledge_command == "approve")
+                print("Knowledge state updated.")
+            elif args.knowledge_command == "list":
+                print(json.dumps(knowledge.list_documents()))
+            elif args.knowledge_command == "show":
+                print(json.dumps(knowledge.show(args.id), ensure_ascii=False))
+            elif args.knowledge_command == "search":
+                print(json.dumps(knowledge.search(args.query), ensure_ascii=False))
         elif args.command == "memory":
             command = args.memory_command
             if command == "list":

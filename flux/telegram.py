@@ -10,6 +10,7 @@ from flux.config import Settings
 from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import no_symlinks, private_dir, private_file
+from flux.knowledge import Knowledge
 from flux.memory import Store
 from flux.tools import Registry
 
@@ -90,6 +91,7 @@ class Dispatcher:
                 return (
                     "FluxClaw — trợ lý cá nhân / personal assistant.\n/help /status /status latency /reset /approve TOKEN\nTools: "
                     + self.tools.manifest()
+                    + ("\n/knowledge QUERY" if self.settings.knowledge_telegram_enabled else "")
                 )
             if command == "/status" and parts in (["/status"], ["/status", "latency"]):
                 return json.dumps(
@@ -100,6 +102,12 @@ class Dispatcher:
             if parts == ["/reset", "confirm"]:
                 self.store.reset(event.chat)
                 return "Đã xóa STM + LTM / Messages and summary cleared for this chat."
+            if command == "/knowledge" and self.settings.knowledge_telegram_enabled:
+                if len(parts) < 2:
+                    return "Use /knowledge QUERY to search approved local sources."
+                return Knowledge(self.store, self.settings.redactor()).render(
+                    text.split(maxsplit=1)[1]
+                )
             if command == "/approve" and len(parts) == 2:
                 return await self.tools.approve(event.chat, parts[1])
             return "Lệnh không hợp lệ / Unknown command. Use /help."

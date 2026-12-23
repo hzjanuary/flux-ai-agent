@@ -11,6 +11,7 @@ from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import no_symlinks, private_dir, private_file
 from flux.memory import Store
+from flux.outbox import Outbox, chunk_end
 from flux.tools import Registry
 
 
@@ -44,17 +45,20 @@ class Dispatcher:
         self.settings, self.store, self.agent, self.tools = settings, store, agent, tools
         self.lock = asyncio.Lock()
 
-    async def handle(self, event: Update) -> str | None:
+    async def handle(self, event: Update, *, outbox: Outbox | None = None) -> str | None:
         # Every command, approval and regular message shares this exact gate.
         if not authorized(self.settings, event):
             return None
         if not event.text.strip() or len(event.text) > 8000:
             return None
         if self.lock.locked():
-            return "Đang xử lý / Busy. Please retry after this turn."
+            return None if outbox else "Đang xử lý / Busy. Please retry after this turn."
         async with self.lock:
             if not self.store.claim(event.chat, event.id):
                 return None  # No repeated calls, writes or replies after replay/restart.
+            if outbox is not None and not outbox.can_accept():
+                outbox.finish(event.chat, event.id, "")
+                return None  # No new model/tool execution when an owner reply cannot queue.
             try:
                 async with asyncio.timeout(
                     self.settings.timeout
@@ -78,7 +82,10 @@ class Dispatcher:
             except Exception:
                 reply = "Không hoàn tất / Not completed: internal_error. Check local doctor."
             reply = self.settings.redactor()(reply)
-            self.store.finish(event.chat, event.id, reply)
+            if outbox is not None:
+                outbox.finish(event.chat, event.id, reply)
+            else:
+                self.store.finish(event.chat, event.id, reply)
             return reply
 
     async def _dispatch(self, event: Update) -> str:
@@ -107,21 +114,18 @@ class Dispatcher:
 
 
 def chunks(text: str) -> list[str]:
-    # Telegram limit is UTF-16 code units, not Python code points. Keep headroom.
-    result, current, units = [], "", 0
-    for char in text:
-        size = len(char.encode("utf-16-le")) // 2
-        if units + size > 3500:
-            result.append(current)
-            current, units = "", 0
-        current += char
-        units += size
-    if current:
-        result.append(current)
+    # Telegram limit is measured in UTF-16 code units, not Python code points.
+    result, offset = [], 0
+    while offset < len(text):
+        end = chunk_end(text, offset)
+        result.append(text[offset:end])
+        offset = end
     return result
 
 
-async def start(settings: Settings, store: Store, dispatcher: Dispatcher) -> None:
+async def start(
+    settings: Settings, store: Store, dispatcher: Dispatcher, *, durable_delivery: bool = False
+) -> None:
     settings.validate("bot")  # Refuse before Telethon import/client/session/network.
     from telethon import TelegramClient, events
 
@@ -135,10 +139,30 @@ async def start(settings: Settings, store: Store, dispatcher: Dispatcher) -> Non
         str(session),
         settings.telegram_api_id,
         settings.telegram_api_hash,
-        request_retries=1,
-        connection_retries=1,
-        auto_reconnect=True,
+        request_retries=0 if durable_delivery else 1,
+        connection_retries=0 if durable_delivery else 1,
+        auto_reconnect=not durable_delivery,
+        **({"flood_sleep_threshold": 0} if durable_delivery else {}),
     )
+
+    outbox: Outbox | None = None
+    ready = not durable_delivery
+
+    async def send(update_id: int, text: str) -> None:
+        result = await client.send_message(
+            settings.owner_id, text, reply_to=update_id, parse_mode=None, link_preview=False
+        )
+        message_id = getattr(result, "id", None)
+        if type(message_id) is not int or message_id <= 0:
+            raise FluxError("delivery_ack_missing")
+
+    async def delivery_worker(delivery: Outbox) -> None:
+        while True:
+            await delivery.deliver_one(
+                client.is_connected(), send, timeout=float(min(settings.timeout, 30))
+            )
+            # Bound delivery bursts when many replies become eligible at once.
+            await asyncio.sleep(0.5)
 
     async def on_message(event: object) -> None:  # Telethon is dynamically typed.
         from typing import Any, cast
@@ -153,10 +177,13 @@ async def start(settings: Settings, store: Store, dispatcher: Dispatcher) -> Non
             forwarded=bool(item.message.fwd_from),
             outgoing=bool(item.out),
         )
-        if not authorized(settings, update):
+        if not ready or not authorized(settings, update):
             return
         sender = await item.get_sender()
-        if not sender or getattr(sender, "bot", True):
+        if not ready or not sender or getattr(sender, "bot", True):
+            return
+        if outbox is not None:
+            await dispatcher.handle(update, outbox=outbox)
             return
         reply = await dispatcher.handle(update)
         if reply is not None:
@@ -172,6 +199,28 @@ async def start(settings: Settings, store: Store, dispatcher: Dispatcher) -> Non
         me = await client.get_me()
         if not me or not me.bot or me.id != int(settings.telegram_bot_token.split(":", 1)[0]):
             raise FluxError("session_identity_mismatch")
-        await client.run_until_disconnected()
+        if not durable_delivery:
+            await client.run_until_disconnected()
+            return
+        outbox = Outbox(store.db, me.id, settings.owner_id)
+        outbox.recover()
+        ready = True
+
+        async def wait_transport() -> None:
+            await client.run_until_disconnected()
+
+        tasks = (
+            asyncio.create_task(delivery_worker(outbox)),
+            asyncio.create_task(wait_transport()),
+        )
+        try:
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            ready = False
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     finally:
         await client.disconnect()

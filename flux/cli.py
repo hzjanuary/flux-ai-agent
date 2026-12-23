@@ -14,6 +14,7 @@ from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import RuntimeLock
 from flux.memory import Store
+from flux.outbox import status as delivery_status
 from flux.provider import OpenRouter
 from flux.telegram import Dispatcher, start
 from flux.tools import Registry
@@ -39,7 +40,13 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Explicitly permit paid/provider traffic for this session",
     )
-    subs.add_parser("bot").add_subparsers(dest="bot_command", required=True).add_parser("start")
+    bot = subs.add_parser("bot").add_subparsers(dest="bot_command", required=True)
+    bot.add_parser("start").add_argument(
+        "--durable-delivery",
+        action="store_true",
+        help="Explicitly enable the local reply outbox; uncertain sends are never retried.",
+    )
+    bot.add_parser("delivery-status", help="Read local delivery counts; no remote calls.")
     memory = subs.add_parser("memory").add_subparsers(dest="memory_command", required=True)
     memory.add_parser("list")
     for name in ("status", "export", "reset", "retain", "import"):
@@ -120,6 +127,11 @@ def run(args: argparse.Namespace) -> int:
             raise FluxError("local_chat_requires_allow_remote")
         settings.validate("local")
     if args.command == "bot":
+        if args.bot_command == "delivery-status":
+            if not settings.data_dir or not Path(settings.data_dir).is_absolute():
+                raise FluxError("absolute_data_directory_required")
+            print(json.dumps(delivery_status(Path(settings.data_dir) / "memory.sqlite3")))
+            return 0
         settings.validate("bot")
     if args.command == "memory" and args.memory_command == "restore":
         if not args.confirm:
@@ -138,7 +150,14 @@ def run(args: argparse.Namespace) -> int:
         elif args.command == "bot":
             tools = Registry(settings, store)
             agent = Agent(settings, store, OpenRouter(settings), tools)
-            asyncio.run(start(settings, store, Dispatcher(settings, store, agent, tools)))
+            asyncio.run(
+                start(
+                    settings,
+                    store,
+                    Dispatcher(settings, store, agent, tools),
+                    durable_delivery=args.durable_delivery,
+                )
+            )
         elif args.command == "memory":
             command = args.memory_command
             if command == "list":

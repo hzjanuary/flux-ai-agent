@@ -11,6 +11,8 @@ from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import no_symlinks, private_dir, private_file
 from flux.knowledge import Knowledge
+from flux.knowledge_rag import render as render_hybrid
+from flux.knowledge_rag import search as hybrid_search
 from flux.memory import Store
 from flux.tools import Registry
 
@@ -105,9 +107,14 @@ class Dispatcher:
             if command == "/knowledge" and self.settings.knowledge_telegram_enabled:
                 if len(parts) < 2:
                     return "Use /knowledge QUERY to search approved local sources."
-                return Knowledge(self.store, self.settings.redactor()).render(
-                    text.split(maxsplit=1)[1]
-                )
+                query = text.split(maxsplit=1)[1]
+                if query.split(maxsplit=1)[0] == "--hybrid":
+                    if len(parts) < 3:
+                        return "Use /knowledge --hybrid QUERY."
+                    return render_hybrid(
+                        await hybrid_search(self.settings, text.split(maxsplit=2)[2])
+                    )
+                return Knowledge(self.store, self.settings.redactor()).render(query)
             if command == "/approve" and len(parts) == 2:
                 return await self.tools.approve(event.chat, parts[1])
             return "Lệnh không hợp lệ / Unknown command. Use /help."

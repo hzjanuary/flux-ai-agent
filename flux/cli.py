@@ -14,6 +14,7 @@ from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import RuntimeLock
 from flux.knowledge import Knowledge, read_document
+from flux.knowledge_rag import search as hybrid_search
 from flux.memory import Store
 from flux.provider import OpenRouter
 from flux.telegram import Dispatcher, start
@@ -74,6 +75,9 @@ def parser() -> argparse.ArgumentParser:
         transition.add_argument("--confirm", action="store_true", required=True)
     query = knowledge.add_parser("search")
     query.add_argument("query", help="Local search text; may be retained by your shell history")
+    query.add_argument(
+        "--hybrid", action="store_true", help="Use the configured loopback RAG workspace"
+    )
     return root
 
 
@@ -154,6 +158,10 @@ def run(args: argparse.Namespace) -> int:
             agent = Agent(settings, store, OpenRouter(settings), tools)
             asyncio.run(start(settings, store, Dispatcher(settings, store, agent, tools)))
         elif args.command == "knowledge":
+            if args.knowledge_command == "search" and args.hybrid:
+                hits = asyncio.run(hybrid_search(settings, args.query))
+                print(json.dumps(hits, ensure_ascii=False))
+                return 0
             knowledge = Knowledge(store, settings.redactor())
             if args.knowledge_command == "import":
                 knowledge.import_text(args.id, args.title, read_document(args.source))

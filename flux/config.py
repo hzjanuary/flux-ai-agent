@@ -41,6 +41,10 @@ class Settings:
     web_key: str = field(default="", repr=False)
     system_info_enabled: bool = False
     knowledge_telegram_enabled: bool = False
+    knowledge_rag_enabled: bool = False
+    knowledge_rag_origin: str = ""
+    knowledge_rag_workspace: str = ""
+    knowledge_rag_token: str = field(default="", repr=False)
     read_root: str = ""
     notes_preapproved: bool = False
     data_dir: str = ""
@@ -95,12 +99,24 @@ class Settings:
                 r"[1-9]\d{4,}:[A-Za-z0-9_-]{30,}", self.telegram_bot_token
             ):
                 raise ConfigError("telegram_bot_not_configured")
+        if self.knowledge_rag_enabled:
+            from flux.knowledge_rag import validate_endpoint
+
+            validate_endpoint(
+                self.knowledge_rag_origin, self.knowledge_rag_workspace, self.knowledge_rag_token
+            )
         if self.web_enabled and placeholder(self.web_key):
             raise ConfigError("web_not_configured")
 
     def redactor(self) -> Redactor:
         return Redactor(
-            (self.provider_key, self.telegram_api_hash, self.telegram_bot_token, self.web_key)
+            (
+                self.provider_key,
+                self.telegram_api_hash,
+                self.telegram_bot_token,
+                self.web_key,
+                self.knowledge_rag_token,
+            )
         )
 
 
@@ -134,6 +150,7 @@ def load(path: Path) -> Settings:
         "TELEGRAM_BOT_TOKEN": ("telegram_bot_token", str),
         "OPENROUTER_API_KEY": ("provider_key", str),
         "DEFAULT_MODEL": ("model", str),
+        "FLUX_RAG_WORKSPACE_TOKEN": ("knowledge_rag_token", str),
     }
     for key, (name, parse) in env.items():
         if key in os.environ:

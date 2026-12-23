@@ -6,18 +6,10 @@ A self-hosted personal Telegram AI agent for one owner, in Vietnamese or English
 
 ## Offline CLI walkthrough
 
-![FluxClaw's real terminal shows a disposable profile, zero Telegram or generation calls, and an empty SQLite chat list.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/e4cd0da6e29ec554a0a50afc187d063313eb1b9c/flux-claw/overview.png)
+![FluxClaw initializes a disposable profile, passes its offline doctor, and lists empty SQLite memory.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/9cd1111cdfc53f72e4d13dab6840ffed2bc701f1/flux-claw/usage.gif)
 
-Captured in a real Linux terminal. FluxClaw initializes a disposable, credential-free
-profile, passes the offline doctor, and shows an empty SQLite chat list. Bot startup
-stays disabled; no Telegram or model provider calls were made.
-
-<details>
-<summary>Play the 12-second terminal recording (24 fps)</summary>
-
-![FluxClaw's real terminal shows a disposable profile, zero Telegram or generation calls, and an empty SQLite chat list.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/9cd1111cdfc53f72e4d13dab6840ffed2bc701f1/flux-claw/usage.gif)
-
-</details>
+Recorded in a real Linux terminal with a disposable, credential-free profile.
+Bot startup stays disabled; no Telegram connections or model requests are made.
 
 ## Security Notice — Review Before Self-Hosting
 

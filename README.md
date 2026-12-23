@@ -30,6 +30,22 @@ The quick start makes **zero Telegram connections and zero model requests**. Dep
 
 The default profile has no credentials/model, `provider_enabled=false`, no fallback, summaries or web search, and `owner_id=0`. Zero means **startup refused**, never public access. `doctor` checks local settings, not credentials against a remote service; use `doctor --bot` for strict startup readiness.
 
+### Offline CLI walkthrough
+
+![FluxClaw doctor reports zero generation calls and Telegram connections; fresh SQLite memory lists no chats.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/5aca1d810e5652228ac7bd5f9f17c0727baf44ed/flux-claw/overview.png)
+
+Captured from the CLI with a disposable, credential-free profile. The walkthrough
+initializes the profile, validates it offline, lists enabled tools without executing
+them, and inspects empty SQLite memory. Bot startup stays disabled. No live Telegram
+or model calls were made.
+
+<details>
+<summary>Play the 18-second walkthrough</summary>
+
+![FluxClaw doctor reports zero generation calls and Telegram connections; fresh SQLite memory lists no chats.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/5aca1d810e5652228ac7bd5f9f17c0727baf44ed/flux-claw/usage.gif)
+
+</details>
+
 ## Provision your private bot explicitly
 
 Only proceed when you intend to contact Telegram and incur configured provider costs:

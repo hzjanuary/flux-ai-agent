@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 *.session*
+.operator-token
 fluxclaw_memory.json
 *.sqlite*
 *.db

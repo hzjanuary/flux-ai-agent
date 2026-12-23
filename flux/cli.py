@@ -29,6 +29,16 @@ def parser() -> argparse.ArgumentParser:
     doctor = subs.add_parser("doctor")
     doctor.add_argument("--bot", action="store_true")
     subs.add_parser("tool-list")
+    operator = subs.add_parser("operator", help="Local owner-only operator snapshot")
+    operator_commands = operator.add_subparsers(dest="operator_command", required=True)
+    operator_commands.add_parser("init", help="Create a private, non-overwriting operator token")
+    status = operator_commands.add_parser("status", help="Read aggregate local status")
+    status.add_argument(
+        "--token-input-file",
+        type=Path,
+        help="Read the operator token from an owner-only 0600 file instead of prompting",
+    )
+    status.add_argument("--json", action="store_true")
     local = (
         subs.add_parser("local")
         .add_subparsers(dest="local_command", required=True)
@@ -105,6 +115,16 @@ def run(args: argparse.Namespace) -> int:
         )
         return 0
     settings = load(args.config)
+    if args.command == "operator":
+        from flux.operator import format_snapshot, init_operator, snapshot
+
+        if args.operator_command == "init":
+            init_operator(settings)
+            print("Private operator token created. It was not printed.")
+        else:
+            report = snapshot(settings, args.token_input_file)
+            print(json.dumps(report, sort_keys=True) if args.json else format_snapshot(report))
+        return 0
     if args.command == "doctor":
         settings.validate("bot" if args.bot else "offline")
         print("PASS: offline configuration valid; generation calls=0; Telegram connections=0.")

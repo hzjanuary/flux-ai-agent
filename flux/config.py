@@ -42,6 +42,7 @@ class Settings:
     system_info_enabled: bool = False
     knowledge_telegram_enabled: bool = False
     knowledge_rag_enabled: bool = False
+    knowledge_answer_enabled: bool = False
     knowledge_rag_origin: str = ""
     knowledge_rag_workspace: str = ""
     knowledge_rag_token: str = field(default="", repr=False)

@@ -14,6 +14,7 @@ from flux.core import Agent
 from flux.errors import FluxError
 from flux.fs import RuntimeLock
 from flux.knowledge import Knowledge, read_document
+from flux.knowledge_answer import answer as knowledge_answer
 from flux.knowledge_rag import search as hybrid_search
 from flux.memory import Store
 from flux.provider import OpenRouter
@@ -77,6 +78,16 @@ def parser() -> argparse.ArgumentParser:
     query.add_argument("query", help="Local search text; may be retained by your shell history")
     query.add_argument(
         "--hybrid", action="store_true", help="Use the configured loopback RAG workspace"
+    )
+    ask = knowledge.add_parser("ask")
+    ask.add_argument(
+        "question", help="Question sent to configured provider only with --allow-remote"
+    )
+    ask.add_argument(
+        "--allow-remote",
+        action="store_true",
+        required=True,
+        help="Permit sending the question and approved excerpts to the configured model; costs may apply",
     )
     return root
 
@@ -158,6 +169,27 @@ def run(args: argparse.Namespace) -> int:
             agent = Agent(settings, store, OpenRouter(settings), tools)
             asyncio.run(start(settings, store, Dispatcher(settings, store, agent, tools)))
         elif args.command == "knowledge":
+            if args.knowledge_command == "ask":
+
+                def explain_provider(config: Settings) -> OpenRouter:
+                    print(
+                        "This operation permits sending the question and approved excerpts to the configured "
+                        "provider. Charges may apply.",
+                        file=sys.stderr,
+                    )
+                    return OpenRouter(config)
+
+                selected_evidence = asyncio.run(
+                    knowledge_answer(
+                        settings,
+                        store,
+                        args.question,
+                        allow_remote=args.allow_remote,
+                        provider=explain_provider,
+                    )
+                )
+                print(json.dumps(selected_evidence, ensure_ascii=False))
+                return 0
             if args.knowledge_command == "search" and args.hybrid:
                 hits = asyncio.run(hybrid_search(settings, args.query))
                 print(json.dumps(hits, ensure_ascii=False))

@@ -84,7 +84,7 @@ This command requires an explicitly configured/enabled provider. It reaches Open
 
 A model tool request cannot approve itself. Web/file content is untrusted data. Search uses a fixed Brave endpoint and never automatically fetches result URLs. Direct routing skips tool instructions; if tools are needed it switches to ReAct within the same budget. Web routing asks for query approval before any search or model generation; approved results return directly to the owner, with sources, without a hidden follow-up model call.
 
-See [tool policy](docs/tool-policy.md), [architecture](docs/architecture.md), [memory/migration](docs/memory-and-migration.md), [provider controls/costs](docs/providers-and-costs.md), and [self-hosting, Docker, backup and restore](docs/self-hosting.md).
+See [tool policy](docs/tool-policy.md), [architecture](docs/architecture.md), [memory/migration](docs/memory-and-migration.md), [provider controls/costs](docs/providers-and-costs.md), and [self-hosting, Docker, backup and restore](docs/self-hosting.md). For offline feedback and handoff markers, see [owner follow-up](docs/owner-followup.md).
 
 ## Privacy and limitations
 

@@ -12,6 +12,7 @@ from pathlib import Path
 from flux.config import Settings, default_profile, init_profile, load
 from flux.core import Agent
 from flux.errors import FluxError
+from flux.followup import add_followup_parser, run_followup
 from flux.fs import RuntimeLock
 from flux.memory import Store
 from flux.provider import OpenRouter
@@ -60,6 +61,7 @@ def parser() -> argparse.ArgumentParser:
     restore.add_argument("--source", type=Path, required=True)
     restore.add_argument("--output", type=Path, required=True)
     restore.add_argument("--confirm", action="store_true")
+    add_followup_parser(subs.add_parser("followup", help="Manage private owner follow-up records"))
     return root
 
 
@@ -105,6 +107,9 @@ def run(args: argparse.Namespace) -> int:
         )
         return 0
     settings = load(args.config)
+    if args.command == "followup":
+        print(json.dumps(run_followup(settings, args), sort_keys=True))
+        return 0
     if args.command == "doctor":
         settings.validate("bot" if args.bot else "offline")
         print("PASS: offline configuration valid; generation calls=0; Telegram connections=0.")

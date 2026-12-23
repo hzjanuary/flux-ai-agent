@@ -144,6 +144,8 @@ def test_clean_first_run_in_subprocess_with_network_tripwire(tmp_path):
     assert run("local", "chat").returncode == 2
     assert run("local", "chat", "--allow-remote").returncode == 2
     assert run("bot", "start").returncode == 2
+    assert run("bot", "start", "--durable-delivery").returncode == 2
+    assert run("bot", "delivery-status").returncode == 0
     assert run("memory", "reset", "--chat", "42").returncode == 2
     assert run("memory", "reset", "--chat", "42", "--confirm").returncode == 0
     assert run("memory", "backup", "--output", str(tmp_path / "backup.sqlite3")).returncode == 0

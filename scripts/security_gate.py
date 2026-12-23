@@ -14,6 +14,7 @@ PATTERNS = [
     rb"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----",
     rb"(?:ghp_|github_pat_)[A-Za-z0-9_]{30,}",
     rb"AKIA[0-9A-Z]{16}",
+    rb"\bflux_operator_v1_[0-9a-f]{64}\b",
 ]
 REQUIRED = [
     "LICENSE",
@@ -97,7 +98,7 @@ def main() -> int:
             failures.append({"path": str(relative), "category": "symlink_in_source"})
             continue
         private = any(
-            part in ("notes", ".venv", "__pycache__")
+            part in ("notes", ".venv", "__pycache__", ".operator-token")
             or (part.startswith(".env") and part != ".env.example")
             or ".session" in part
             or part == "fluxclaw_memory.json"

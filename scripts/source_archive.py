@@ -24,7 +24,7 @@ with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
         if name.is_absolute() or ".." in name.parts or member.issym() or member.islnk():
             raise SystemExit("Unsafe archive member")
         if any(
-            p in ("notes", ".venv", "__pycache__")
+            p in ("notes", ".venv", "__pycache__", ".operator-token")
             or (p.startswith(".env") and p != ".env.example")
             or ".session" in p
             or p.endswith((".sqlite3", ".db"))

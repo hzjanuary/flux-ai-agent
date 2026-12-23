@@ -9,6 +9,7 @@ from typing import Any
 
 from flux.errors import BudgetExceeded, Denied, InvalidCall
 from flux.fs import create_private, private_dir, private_file
+from flux.outbox import cancel_queued_chat, disable_restored_deliveries
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, chat INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL);
@@ -103,6 +104,7 @@ class Store:
             self.db.execute("DELETE FROM messages WHERE chat=?", (chat,))
             self.db.execute("DELETE FROM summaries WHERE chat=?", (chat,))
             self.db.execute("DELETE FROM approvals WHERE chat=?", (chat,))
+            cancel_queued_chat(self.db, chat)
             # Keep dedup/receipts; reset must not permit replay of acknowledged writes.
             self.audit("memory_reset")
 
@@ -200,11 +202,17 @@ class Store:
                 raise InvalidCall("invalid_backup")
             private_dir(destination.parent)
             create_private(destination, b"")
-            target = sqlite3.connect(destination)
             try:
-                db.backup(target)
-            finally:
-                target.close()
+                target = sqlite3.connect(destination)
+                try:
+                    db.backup(target)
+                    disable_restored_deliveries(target)
+                finally:
+                    target.close()
+            except BaseException:
+                # The path was created exclusively here; never leave an unsafe partial restore.
+                destination.unlink(missing_ok=True)
+                raise
         finally:
             db.close()
 

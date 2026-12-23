@@ -43,3 +43,6 @@ Telegram and OpenRouter/optional Brave require outbound internet at runtime; the
 ## Recovery and release evidence
 
 Use `flux memory backup` while bot is stopped, then `memory restore` into a new directory/volume. [Memory documentation](memory-and-migration.md) gives exact commands and non-overwriting semantics. Keep private backups off the release path. Synthetic offline container restart proof and exact image identity appear in [verification](release/verification.md); live Telegram/provider smoke stays BLOCKED until separately authorized. See [release checklist](release/RELEASE-CHECKLIST.md) before publication.
+
+See [reviewed local knowledge](knowledge.md) for offline document search and the
+optional owner-only Telegram command.

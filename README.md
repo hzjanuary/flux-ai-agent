@@ -4,6 +4,21 @@ A self-hosted personal Telegram AI agent for one owner, in Vietnamese or English
 
 [v0.1.1](https://github.com/hzjanuary/flux-ai-agent/releases/tag/v0.1.1) is the published **source-only security maintenance preview** (GitHub-generated ZIP and tar.gz only). SPEC-001 remains **22 PASS / 0 FAIL / 2 BLOCKED**: actual Telegram delivery and live model generation have **not been verified for this release** (FLUX-04), and independent security/release review remains incomplete (FLUX-24). See the release notes for exact v0.1.1 evidence and the [historical verification](docs/release/verification.md) and [source-preview decision](docs/release/source-only-v0.1.0.md) for the earlier v0.1.0 scope.
 
+## Offline CLI walkthrough
+
+![FluxClaw's real terminal shows a disposable profile, zero Telegram or generation calls, and an empty SQLite chat list.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/e4cd0da6e29ec554a0a50afc187d063313eb1b9c/flux-claw/overview.png)
+
+Captured in a real Linux terminal. FluxClaw initializes a disposable, credential-free
+profile, passes the offline doctor, and shows an empty SQLite chat list. Bot startup
+stays disabled; no Telegram or model provider calls were made.
+
+<details>
+<summary>Play the 12-second terminal recording</summary>
+
+![FluxClaw's real terminal shows a disposable profile, zero Telegram or generation calls, and an empty SQLite chat list.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/e4cd0da6e29ec554a0a50afc187d063313eb1b9c/flux-claw/usage.gif)
+
+</details>
+
 ## Security Notice — Review Before Self-Hosting
 
 Owner-only access is a required default: a missing or zero owner ID refuses startup. Configure the AI provider and exact model explicitly; remote providers can receive conversation content and usage may incur costs. ReAct tools have bounded permissions, shell execution is unsupported, and write actions require explicit owner approval by default. SQLite memory, sessions, exports and backups remain the operator's responsibility and are not encrypted at rest.
@@ -29,22 +44,6 @@ uv run pytest -q
 The quick start makes **zero Telegram connections and zero model requests**. Dependency installation downloads Python packages. The private JSON profile defaults to `~/.config/fluxclaw/config.json` (0600); data defaults to `~/.local/share/fluxclaw` (0700). Initialization refuses existing files. Choose isolated paths with `flux --config /absolute/private/config.json config init --data-dir /absolute/private/data`. Commands put `--config` **before** the subcommand. No `.env` is loaded automatically.
 
 The default profile has no credentials/model, `provider_enabled=false`, no fallback, summaries or web search, and `owner_id=0`. Zero means **startup refused**, never public access. `doctor` checks local settings, not credentials against a remote service; use `doctor --bot` for strict startup readiness.
-
-### Offline CLI walkthrough
-
-![FluxClaw doctor reports zero generation calls and Telegram connections; fresh SQLite memory lists no chats.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/5aca1d810e5652228ac7bd5f9f17c0727baf44ed/flux-claw/overview.png)
-
-Captured from the CLI with a disposable, credential-free profile. The walkthrough
-initializes the profile, validates it offline, lists enabled tools without executing
-them, and inspects empty SQLite memory. Bot startup stays disabled. No live Telegram
-or model calls were made.
-
-<details>
-<summary>Play the 18-second walkthrough</summary>
-
-![FluxClaw doctor reports zero generation calls and Telegram connections; fresh SQLite memory lists no chats.](https://raw.githubusercontent.com/hzjanuary/oss-demo-media/5aca1d810e5652228ac7bd5f9f17c0727baf44ed/flux-claw/usage.gif)
-
-</details>
 
 ## Provision your private bot explicitly
 

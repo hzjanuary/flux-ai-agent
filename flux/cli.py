@@ -39,6 +39,12 @@ def parser() -> argparse.ArgumentParser:
         help="Read the operator token from an owner-only 0600 file instead of prompting",
     )
     status.add_argument("--json", action="store_true")
+    serve = operator_commands.add_parser("serve", help="Show the snapshot in a loopback browser")
+    serve.add_argument(
+        "--token-input-file",
+        type=Path,
+        help="Read the operator token from an owner-only 0600 file instead of prompting at startup",
+    )
     local = (
         subs.add_parser("local")
         .add_subparsers(dest="local_command", required=True)
@@ -121,6 +127,10 @@ def run(args: argparse.Namespace) -> int:
         if args.operator_command == "init":
             init_operator(settings)
             print("Private operator token created. It was not printed.")
+        elif args.operator_command == "serve":
+            from flux.operator_web import serve_dashboard
+
+            serve_dashboard(settings, args.token_input_file)
         else:
             report = snapshot(settings, args.token_input_file)
             print(json.dumps(report, sort_keys=True) if args.json else format_snapshot(report))

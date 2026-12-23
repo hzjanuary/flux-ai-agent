@@ -48,3 +48,23 @@ migrate a database. Normal SQLite WAL coordination may require access to its
 local sidecar files. Busy, damaged, unsupported, or unreadable state is refused
 without returning private error details. The command has no stop, retry,
 approve, delete, export, or configuration-edit action.
+
+## Optional browser view
+
+```sh
+flux --config "$demo/config.json" operator serve
+```
+
+The command authenticates the local operator before binding an ephemeral IPv4
+port on `127.0.0.1`. It prints the exact loopback URL. Open it in a private
+browser window and use username `operator` with the same private token. Close
+the private window when finished; don't store the credential in the browser.
+Ctrl+C stops the foreground server. Nothing starts it by default.
+
+The browser route authenticates every request. It accepts only the printed
+authority and ignores cross-origin requests; framing, caching and mutation
+endpoints are disabled. The server has no cookies, external resources, proxy
+mode or listener setting. It uses ordinary HTTP Basic authentication on
+loopback only: do not reverse proxy, tunnel, port-forward or otherwise expose
+it. A local user or administrator with control of the OS/network namespace is
+outside this privacy boundary.

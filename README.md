@@ -19,6 +19,10 @@ Offline tests and security/license scans are dated evidence, **not a guarantee o
 
 The v0.1.1 source archive predates the Dockerfile's explicit `sqlite-libs>=3.54.1-r0` minimum. For a local Docker build that enforces that minimum, use [main commit `df56bca`](https://github.com/hzjanuary/flux-ai-agent/commit/df56bcabbfd087faa027af6daab570b8ef3f48b0), whose [exact-commit CI](https://github.com/hzjanuary/flux-ai-agent/actions/runs/49472887398) passed both the offline and container checks. This is separate from the historical tag evidence; rerun the existing security gate for any image you build.
 
+## Optional owner workflows
+
+Start with the [integrated owner guide](docs/capability-integration.md) for reviewed knowledge, optional loopback retrieval and quote selection, durable replies, private follow-up, and read-only operator status. None is enabled by the default quick start.
+
 ## Safe local quick start
 
 Install [uv](https://docs.astral.sh/uv/), then from this checkout:
@@ -84,7 +88,7 @@ This command requires an explicitly configured/enabled provider. It reaches Open
 
 A model tool request cannot approve itself. Web/file content is untrusted data. Search uses a fixed Brave endpoint and never automatically fetches result URLs. Direct routing skips tool instructions; if tools are needed it switches to ReAct within the same budget. Web routing asks for query approval before any search or model generation; approved results return directly to the owner, with sources, without a hidden follow-up model call.
 
-See [tool policy](docs/tool-policy.md), [architecture](docs/architecture.md), [memory/migration](docs/memory-and-migration.md), [provider controls/costs](docs/providers-and-costs.md), and [self-hosting, Docker, backup and restore](docs/self-hosting.md).
+See [tool policy](docs/tool-policy.md), [architecture](docs/architecture.md), [memory/migration](docs/memory-and-migration.md), [provider controls/costs](docs/providers-and-costs.md), and [self-hosting, Docker, backup and restore](docs/self-hosting.md). For offline feedback and handoff markers, see [owner follow-up](docs/owner-followup.md).
 
 ## Privacy and limitations
 

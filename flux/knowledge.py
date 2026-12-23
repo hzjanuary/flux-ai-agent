@@ -133,7 +133,7 @@ class Knowledge:
                 self.db.execute("DELETE FROM knowledge_search WHERE id=?", (source_id,))
             self.store.audit("knowledge_approved" if approve else "knowledge_retired")
 
-    def search(self, query: str) -> list[Hit]:
+    def search(self, query: str, *, body_only: bool = False) -> list[Hit]:
         query = self.redact(query).strip()
         if len(query) > 256:
             raise InvalidCall("knowledge_query_too_large")
@@ -142,6 +142,9 @@ class Knowledge:
             return []
         # Only literal terms, never user-supplied FTS syntax or SQL.
         match = " OR ".join(f'"{word}"' for word in words)
+        if body_only:
+            # Answering requires actual passage evidence, not a coincidental title match.
+            match = f"body : ({match})"
         return [
             {
                 "source": source,
@@ -150,13 +153,13 @@ class Knowledge:
             }
             for source, title, excerpt in self.db.execute(
                 """
-                SELECT doc.id, doc.title, snippet(knowledge_search, -1, '', '', '…', 24)
+                SELECT doc.id, doc.title, snippet(knowledge_search, ?, '', '', '…', 24)
                 FROM knowledge_search JOIN knowledge_documents AS doc
                     ON doc.id=knowledge_search.id
                 WHERE knowledge_search MATCH ? AND doc.state='approved'
                 ORDER BY bm25(knowledge_search, 0, 2, 1), doc.id LIMIT 5
                 """,
-                (match,),
+                (2 if body_only else -1, match),
             )
         ]
 

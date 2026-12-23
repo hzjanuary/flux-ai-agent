@@ -65,3 +65,23 @@ Use a trusted local RAG process bound to loopback (these tools must share that l
 namespace, e.g. run both on the host). Public, LAN, Docker service DNS and arbitrary hosts
 are intentionally unsupported. For an offline deployment, keep RAG generation and hosted
 embedding providers disabled.
+
+## Optional model-assisted answer excerpts
+
+For one-off evidence selection, set `knowledge_answer_enabled` to `true` in the
+private profile, configure the normal provider, and explicitly authorize the individual
+CLI operation:
+
+```sh
+flux knowledge ask --allow-remote "when do persimmons ripen?"
+```
+
+This sends the question and up to five matching **approved local** excerpts to the one
+configured model. Charges may apply. If there are no approved matches, it does not call
+the provider. The request uses the existing durable daily budget and allows no fallback,
+tools, chat history, or automatic follow-up. Only verbatim selected quotes with matching
+source IDs can be returned; unsupported quotes or citations fail closed. The model can
+still choose an irrelevant passage, so inspect the cited source. This is evidence
+selection, not free-form synthesis. Hybrid RAG results and Telegram are intentionally
+unavailable for this command. Leave it disabled if excerpts cannot be sent to a provider;
+local lexical and loopback hybrid retrieval do not require enabling it.
